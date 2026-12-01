@@ -36,21 +36,19 @@ reproduced results and gaps separately from these requirements.
   `am-aip-tree.txt` beside the original archive in `am-aips/aips/{uuid}/` and
   `ocfl-tree.txt` beside the reports in `ocfl-objects/aips/{uuid}/`. Leave source
   archive bytes, OCFL content and JSON evidence unchanged.
-- Show an initially collapsed **Package structures** section above the two
-  reports. It fills the details content width, with labeled AM AIP and OCFL
+- Show an initially collapsed **Package structures** section above the
+  report. It fills the details content width, with labeled AM AIP and OCFL
   `pre` elements side by side at 992px and above, stacked below 992px. Load
   each tree on expansion through `GET /aips/{uuid}/structures/{kind}` (`aip`
   or `ocfl`). Stream plain text from its fixed bucket key. Handle independent
   loading, retries and cancellation as for reports. Missing legacy sidecars
   return 404; incomplete imports return 409.
-- For completed AIPs, show two initially collapsed report sections below the
-  details: **Import event record** and **Content preservation report**.
-  Explain the JSON record's source checksum, import time/outcome, content checks
-  and omitted/unaccounted content before its `pre` element.
-  Load each report on expansion through
+- For completed AIPs, show one initially collapsed **AIP Conversion report**
+  section below the details, containing sanitized Markdown. The JSON
+  preview was removed on 2026-12-01; JSON remains available through the API.
+  Load Markdown on expansion through
   `GET /aips/{uuid}/reports/{format}` (`json` or `md`), streaming the stored bytes
-  through the API without exposing bucket access. Render sanitized Markdown and
-  literal JSON in a `pre` element. Show loading/errors and allow retry. Unknown
+  through the API without exposing bucket access. Show loading/errors and allow retry. Unknown
   AIPs or missing reports return 404; incomplete imports return 409.
   New imports store the conversion report; existing bucket reports require
   re-import or a separately authorized backfill to change.

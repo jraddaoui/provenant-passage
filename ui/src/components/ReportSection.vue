@@ -7,15 +7,14 @@ import { marked } from "marked";
 import { computed, onBeforeUnmount, ref } from "vue";
 
 import { client, errorMessage } from "@/client";
-import type { AipsReportFormatEnum } from "@/openapi-generator";
 
-const props = defineProps<{ uuid: string; format: AipsReportFormatEnum }>();
+const props = defineProps<{ uuid: string }>();
 const content = ref<string | null>(null);
 const loading = ref(false);
 const error = ref("");
 const controller = new AbortController();
 const html = computed(() =>
-  props.format === "md" && content.value !== null
+  content.value !== null
     ? DOMPurify.sanitize(marked.parse(content.value, { async: false }), {
         USE_PROFILES: { html: true },
       })
@@ -28,7 +27,7 @@ async function load() {
   error.value = "";
   try {
     const response = await client.aipsReportRaw(
-      { uuid: props.uuid, format: props.format },
+      { uuid: props.uuid, format: "md" },
       { signal: controller.signal },
     );
     const text = await response.raw.text();
@@ -49,14 +48,8 @@ onBeforeUnmount(() => controller.abort());
 </script>
 
 <template>
-  <details class="report-section border rounded mb-3" @toggle="toggle">
-    <summary class="p-3 fw-semibold">
-      {{
-        format === "json"
-          ? "Import event record"
-          : "Content preservation report"
-      }}
-    </summary>
+  <details class="report-section border rounded" @toggle="toggle">
+    <summary class="p-3 fw-semibold">AIP conversion report</summary>
     <div class="border-top p-3">
       <p v-if="loading" class="mb-0" role="status">Loading report...</p>
       <div v-else-if="error" class="alert alert-danger mb-0" role="alert">
@@ -66,18 +59,9 @@ onBeforeUnmount(() => controller.abort());
         </button>
       </div>
       <template v-else-if="content !== null">
-        <template v-if="format === 'json'">
-          <p class="text-body-secondary">
-            This structured record describes the AIP-to-OCFL import: the source
-            archive and its checksum, the import time and outcome, and the
-            content checks. It lists which files were omitted by the selected
-            output option and whether any source content is unaccounted for.
-          </p>
-          <pre class="mb-0" tabindex="0">{{ content }}</pre>
-        </template>
         <!-- HTML is sanitized with DOMPurify after Markdown rendering. -->
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-else class="report-markdown" v-html="html" />
+        <div class="report-markdown" v-html="html" />
       </template>
     </div>
   </details>
@@ -88,17 +72,12 @@ summary {
   cursor: pointer;
 }
 
-pre {
-  max-height: 36rem;
-  overflow: auto;
-}
-
 .report-markdown {
   overflow-x: auto;
 }
 
 .report-markdown :deep(table) {
-  width: 100%;
+  width: auto;
   margin-bottom: 1rem;
 }
 
@@ -110,6 +89,20 @@ pre {
 
 .report-markdown :deep(th) {
   background: var(--bs-tertiary-bg);
+}
+
+.report-markdown :deep(td:last-child) {
+  white-space: nowrap;
+}
+
+.report-markdown :deep(th[align="right"]),
+.report-markdown :deep(td[align="right"]) {
+  text-align: right;
+}
+
+.report-markdown :deep(th[align="left"]),
+.report-markdown :deep(td[align="left"]) {
+  text-align: left;
 }
 
 .report-markdown :deep(img) {

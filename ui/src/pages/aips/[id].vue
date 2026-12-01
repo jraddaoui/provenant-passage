@@ -98,10 +98,9 @@ onBeforeUnmount(() => {
     <div v-if="store.detail.status === 'completed'">
       <StructureSection :key="store.detail.uuid" :uuid="store.detail.uuid" />
       <ReportSection
-        v-for="format in ['json', 'md'] as const"
-        :key="`${store.detail.uuid}:${format}`"
+        :key="`${store.detail.uuid}:reports`"
         :uuid="store.detail.uuid"
-        :format="format"
+        class="mb-3"
       />
     </div>
   </template>

@@ -58,28 +58,61 @@ Generation/module hygiene passed with 67 unchanged
 files; source-only REUSE passed for all 241 files. The locally rebuilt importer
 SHA-256 still matches the input executable recorded above.
 
+`npm run check` passed. Browser checks used the actual report component and application styles with
+the example report as its API response, in light/dark themes at 1440px/390px.
+All five table rows align right/left without page overflow. The browser check
+caught Bootstrap overriding header alignment; explicit scoped alignment rules
+now preserve the Markdown attributes. Evidence and screenshots are under
+`docs/evidence/local/conversion-report/`.
+
 This changes the prior Markdown parity requirement in
 [acceptance criteria](acceptance-criteria.md). JSON and OCFL parity remain.
 No deployed worker/UI, existing bucket object or remote CI was updated; newly
 processed imports use the new report after deployment. Existing reports need
 re-import or a separately authorized backfill.
 
-Added 2026-11-25 with OpenAI Codex assistance: completed AIP details include
-collapsed **Import event record** and **Content preservation report**
-sections. A short paragraph before the JSON explains the source checksum,
-import time/outcome, content checks, and omitted or unaccounted content.
+Updated 2026-12-01 with OpenAI Codex assistance: completed AIP details have one
+**AIP Conversion report** section showing rendered Markdown, with its expandable
+label matching the report heading. The JSON
+preview was removed at the user's request; the UI no longer requests or renders
+the import event record. `import-event.json` remains in the output bucket and
+available through the existing report API.
+`npm run check` passed for the label change; the conversion-report screenshots
+above predate this text-only follow-up.
 `GET /aips/{uuid}/reports/{format}` accepts
 only `json` or `md`, streams the fixed output-bucket report key, and closes the
 reader. It returns 404 for missing AIPs/blobs and 409 for incomplete imports.
 It uses the same access boundary as the existing AIP API; authentication remains
-outside this local prototype. The browser loads each report on first expansion,
+outside this local prototype. The browser loads the Markdown on first expansion,
 retains it for reopening, and cancels pending requests when leaving the AIP.
 
-Markdown uses Marked 18.3.0 followed by DOMPurify 3.5.0 sanitization; JSON is
-literal preformatted text. This follows [Marked's sanitization guidance](https://marked.js.org/#usage)
+Markdown uses Marked 18.3.0 followed by DOMPurify 3.5.0 sanitization.
+This follows [Marked's sanitization guidance](https://marked.js.org/#usage)
 and [DOMPurify's HTML profile](https://github.com/cure53/DOMPurify#can-i-configure-dompurify).
 The importer and JSON schema are unchanged. Passage's conversion report replaces
 the stored Markdown as described above.
+
+Removal checks passed: `npm run check` (lint, formatting, TypeScript, full UI
+tests and production build) and source-only REUSE (239 files). The four report
+tests cover Markdown-only loading/caching, sanitization, retry and cancellation.
+No backend/storage code changed. Live browser checks and deployment were not
+rerun for the removal.
+
+Earlier JSON-preview acceptance (superseded by its removal):
+
+The nesting change passed five focused report tests and `npm run check`
+(lint, formatting, TypeScript, full UI tests and production build). Source-only
+REUSE passed for 239 files. Browser checks against a temporary Vite server on
+port 5174, proxying the existing API on 8080, confirmed one top-level report,
+JSON below Markdown, initial collapse, separate lazy requests, cached reopening,
+exact JSON bytes, absent action links/buttons, and 1440px/390px light/dark layouts
+without page overflow. Evidence: `docs/evidence/local/browser/report-record.py`,
+`report-record-result.json` and `report-record-*.png`. The temporary tab/server
+were closed after checking. Tilt was unavailable on configured port 10355, so
+the deployed UI on 8080 was not rebuilt. Remote CI and backend checks were not
+rerun for this UI-only change.
+
+Earlier report-endpoint acceptance (2026-11-25):
 
 Reproduced locally: both formats through the HTTP transport, invalid formats
 and UUIDs, incomplete imports, missing objects, storage failures, exact bytes,
