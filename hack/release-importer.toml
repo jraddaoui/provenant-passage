@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Artefactual Systems Limited
+# SPDX-License-Identifier: Apache-2.0
+# Review and commit importer updates before creating a new release tag.
+# This revision was built and inventoried in the 2026-11-30 acceptance checks.
+url = "https://opencommit.eu/provenant/provenant-import.git#40b72049ce476f08ee77eafc05d32c11b1a3c0be"

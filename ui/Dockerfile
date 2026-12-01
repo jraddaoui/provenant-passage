@@ -11,6 +11,7 @@ RUN npm run build && node hack/collect-notices.mjs
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "80"]
 
 FROM nginx:alpine AS provenant-ui
+LABEL org.opencontainers.image.source="https://github.com/jraddaoui/provenant-passage"
 RUN apk add --no-cache bash
 ENV PROVENANT_UI_DIST=/dist PROVENANT_UI_ROOT=/usr/share/nginx/html
 COPY --from=builder --link /app/dist /dist

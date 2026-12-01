@@ -17,10 +17,14 @@ A local import proof of concept and home for Provenant workflows. Read
 - Reference [Enduro](https://github.com/artefactual-sdps/enduro), copying unchanged
   where appropriate.
   Keep sources read-only and record source hashes/adaptations in `docs/enduro-reuse.md`.
-- External [importer](https://opencommit.eu/provenant/provenant-import) source
-  defaults to `.cache/provenant-import`; see [setup](README.md#run-locally).
-  `IMPORTER_SOURCE` may select another source directory. Never import its
-  internal packages, change it, or bridge its module with replace/go.work.
+- Docker/Tilt fetch the external [importer](https://opencommit.eu/provenant/provenant-import)
+  using `IMPORTER_URL` (that HTTPS URL plus `.git#main`). Branches, tags and full
+  commit SHAs use Docker's `.git#ref` format. Release images use the pinned URL in
+  `hack/release-importer.toml`, with exact SemVer image tags and no overwrites.
+  See [setup](README.md#run-locally). Native Make builds use
+  `.cache/provenant-import`, with `IMPORTER_SOURCE` for another directory.
+  Never import its internal packages, change it, or bridge its module with
+  replace/go.work.
   Build with `-mod=readonly -buildvcs=false`; preserve original archive basename,
   bytes, profile and whole-second UTC import time. Exact CLI parity is developer
   acceptance, never an application feature.

@@ -14,9 +14,15 @@ if [[ "$target" != provenant-server ]]; then
   echo 'Accepted targets: provenant-server, provenant-ui' >&2
   exit 1
 fi
-importer_source="${IMPORTER_SOURCE:-.cache/provenant-import}"
-test -f "$importer_source/go.mod"
+importer_url="${IMPORTER_URL:-https://opencommit.eu/provenant/provenant-import.git#main}"
+case "$importer_url" in
+  https://*.git|https://*.git#?*) ;;
+  *)
+    echo 'IMPORTER_URL must be an HTTPS Git URL ending in .git, optionally followed by #<ref>.' >&2
+    exit 1
+    ;;
+esac
 image_ref="${EXPECTED_REF:-provenant-server:${2:-dev}}"
-exec docker build --build-context "importer-source=$importer_source" \
+exec docker build --build-context "importer-source=$importer_url" \
   --build-arg GO_VERSION=1.27.4 --target provenant-server \
   --tag "$image_ref" --file Dockerfile .

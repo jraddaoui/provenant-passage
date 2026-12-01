@@ -23,8 +23,16 @@ These conventions apply to human and agent development in this repository.
 - Keep local results and remote CI results distinct. The GitHub Actions
   definitions are in [.github/workflows](.github/workflows). A local pass does
   not satisfy the CI gate; record reported remote failures separately.
-- Keep the importer archive URL and SHA-256 pinned in the build workflow and
-  local setup instructions. Review source changes when updating this dependency.
+- Keep the importer archive URL and SHA-256 pinned for native CLI checks in the
+  build workflow and local setup instructions. Docker/Tilt use the configured
+  `IMPORTER_URL` in Docker's `.git#ref` format (default public importer, `main`);
+  the runtime image inventories the fetched source. The single URL supersedes
+  the separate repository/branch/revision settings on 2026-12-01.
+  Release builds use the checked-in URL/full commit pin in
+  `hack/release-importer.toml` (2026-12-01). Review pin changes before tagging.
+  Use Git `vMAJOR.MINOR.PATCH[-prerelease]` tags and exact image versions without
+  `v`. Never replace a released image version; deploy application images by digest.
+  Review source changes when updating this dependency.
   The applicable checks must pass before a human merges a change. Do not publish
   or create commits merely to trigger CI.
 - Record unavailable required checks as gaps. Use the project's

@@ -17,12 +17,13 @@ allow_k8s_contexts(context)
 if k8s_context() != context:
     fail("Use tilt --context " + context + "; do not change the global context.")
 
-importer = os.environ.get("IMPORTER_SOURCE", ".cache/provenant-import")
 custom_build(
     "provenant-server:dev",
     command=["hack/build_docker.sh", "provenant-server"],
-    deps=["cmd", "internal", "go.mod", "go.sum", "Dockerfile", "provenant.toml", "LICENSES", "DCO", "NOTICE", "docs/importer-source-sha256.json", "hack/build_docker.sh", "hack/collect-go-notices.sh", importer + "/go.mod", importer + "/go.sum", importer + "/cmd", importer + "/internal", importer + "/LICENSES", importer + "/DCO"],
-    env={"IMPORTER_SOURCE": importer},
+    deps=["cmd", "internal", "go.mod", "go.sum", "Dockerfile", "provenant.toml", "LICENSES", "DCO", "NOTICE", "hack/build_docker.sh", "hack/collect-go-notices.sh"],
+    env={
+        "IMPORTER_URL": os.environ.get("IMPORTER_URL", "https://opencommit.eu/provenant/provenant-import.git#main"),
+    },
 )
 ui_live_update = []
 if ui_dev:

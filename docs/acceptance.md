@@ -314,3 +314,119 @@ for 228 source files. Evidence: `docs/evidence/local/ci-importer/result.json`.
 No application code changed; backend/UI suites and browser acceptance were not
 repeated. The corrected workflow still needs a human commit/push and remote CI
 run; no remote pass is claimed.
+
+## Remote importer image builds, 2026-11-30
+
+At the user's request, Docker and Tilt now fetch the importer from a configurable
+online Git repository and branch. `IMPORTER_REPOSITORY` defaults to
+`https://opencommit.eu/provenant/provenant-import`; `IMPORTER_BRANCH` defaults to
+`main`. This supersedes their local `IMPORTER_SOURCE` dependency. Native Make
+builds and CLI checks retain the pinned archive described above.
+The helper uses a [BuildKit named Git context](https://docs.docker.com/build/concepts/context/#example-combine-local-and-remote-sources)
+with an explicit branch ref. Tilt no longer watches local importer files.
+The runtime image inventories the fetched source, excluding Git metadata,
+instead of shipping the old baseline's fingerprint as its own.
+
+Reproduced locally: seven helper invocation checks (defaults, absent local source,
+repository/branch overrides, `.git` suffix, image tags, UI targets and invalid
+target rejection); shell syntax; actual Tilt evaluation with default/custom
+settings; a complete server image build using remote `main`, resolving to
+`40b72049ce476f08ee77eafc05d32c11b1a3c0be`; importer `--help`; runtime licenses,
+dependency notices and a 39-file source inventory; rejection of a nonexistent
+remote branch. Compared with the historical inventory, five files differ:
+`.forgejo/workflows/ci.yml`, `CLAUDE.md`, `README.md`, `go.mod`, and `go.sum`.
+This build check does not establish CLI parity for future branch revisions.
+REUSE 6.2.0 and local Markdown link/ASCII checks passed.
+
+Evidence is under `docs/evidence/local/remote-importer/`. No application code or
+UI behavior changed; broader backend/UI suites and live acceptance were not
+rerun. Human review/publication and remote CI remain pending.
+
+## Tag-triggered image publication, 2026-11-30
+
+At the user's request, [Publish container images](../.github/workflows/publish.yml)
+builds and publishes both GHCR images on new Git tag pushes. Existing-tag
+updates and deletions are skipped. The workflow preserves valid container tag
+names, derives package names from the lowercase GitHub repository, uses the
+existing build helper and optional importer repository/branch variables, and
+authenticates with `GITHUB_TOKEN` plus job-scoped `packages: write`. Both builds
+must succeed before either push. Published digest references go in the run
+summary. The separate CI workflow is not a publication dependency; release
+tags should identify revisions whose checks have passed.
+
+Reproduced locally: actionlint 1.7.12 with ShellCheck/Pyflakes integrations
+disabled (not installed), Bash syntax checks for all shell steps, ten valid and
+invalid tag cases, lowercase image references, helper build/push arguments,
+custom remote importer settings, digest summary formatting, and simulated
+server/UI build failures preventing publication. Docker was stubbed for these
+workflow checks; no registry login or push was executed. REUSE 6.2.0 passed for
+266 source files and documentation links passed. Actual image builds passed in
+the preceding remote-importer work; they were not repeated for this workflow.
+
+The [README](../README.md#publish-container-images) documents publication
+and package access. GitHub's [registry authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
+and [workflow access](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#ensuring-workflow-access-to-your-package)
+documentation were checked on 2026-11-30. Existing package permissions were not
+inspected or changed. Changes remain local and uncommitted; the first real
+tag-triggered run and registry publication remain unverified.
+
+## Exact release versions and importer pin, 2026-12-01
+
+The user accepted the release-tagging recommendations. This supersedes the
+initial publisher's verbatim Git tags and mutable importer repository variables.
+New Git `vMAJOR.MINOR.PATCH[-prerelease]` tags now produce exact image versions
+without `v`; no `latest`, major or minor aliases are published. SemVer build
+metadata is rejected because `+` is not valid in an image tag.
+
+The tagged [importer pin](../hack/release-importer.toml) fixes the repository and
+full commit SHA at `40b72049ce476f08ee77eafc05d32c11b1a3c0be`. The build helper
+accepts `IMPORTER_REVISION`; normal Docker/Tilt builds retain `main` by default.
+The publisher records the pin, checks both GHCR tags before building and before
+pushing, and rejects existing versions, authentication errors and uncertain
+registry responses. Same-tag runs remain serialized. This is a workflow guard,
+not an atomic registry lock against independent writers. A partially published
+release must not be overwritten. Base images/OS repositories remain mutable, so
+the importer pin alone does not establish a byte-reproducible build.
+Deployment continues to use the published digest summaries.
+
+Reproduced locally: importer revision tests first failed on branch selection,
+then all 14 release tests passed; ten offline workflow scenarios covered stable
+and prerelease versions, both registry gates, both build failures, locked importer
+inputs and digest summaries. Actionlint 1.7.12 (without optional ShellCheck and
+Pyflakes), shell syntax, Tilt revision forwarding and
+REUSE 6.2.0 (269 files) passed. The full server image built at the pinned commit
+as `provenant-server:release-check`, image ID
+`sha256:7fa0cbc3b736c427222cedb70e5062acf98d3897108329ba7c6f4e36c15772ad`.
+Anonymous read-only GHCR requests returned HTTP 200 for the deployed server
+digest and HTTP 404 with `MANIFEST_UNKNOWN` for an unused test version.
+
+The implementation follows [SemVer 2.0.0](https://semver.org/), Docker's
+[full commit Git contexts](https://docs.docker.com/build/concepts/context/#url-fragments)
+and the [registry manifest/error protocol](https://distribution.github.io/distribution/spec/api/).
+No images, Git tags or commits were published. The authenticated GitHub Actions
+run and package permissions remain unverified; no repository settings changed.
+
+## Single importer source URL, 2026-12-01
+
+At the user's request, Docker, Tilt and release preparation now use only
+`IMPORTER_URL`. It defaults to
+`https://opencommit.eu/provenant/provenant-import.git#main`. The helper passes
+this HTTPS Git context directly to BuildKit; fragments can name branches,
+explicit tag refs or full commit SHAs. Omitting the fragment uses Docker's
+repository-default-branch selection. This supersedes separate repository,
+branch and revision environment settings.
+
+The release pin now contains a single `url` with the same previously built
+`40b72049ce476f08ee77eafc05d32c11b1a3c0be` commit. Release preparation rejects
+moving branch/tag refs and abbreviated hashes, exports only `IMPORTER_URL`,
+and records that URL in the run summary. Development overrides cannot replace
+the tagged release pin. Native Make's source-directory setting is unchanged.
+
+The updated source-selection tests failed against the old settings, then all
+15 release tests passed. Reproduced locally: actual Tilt evaluation preserves
+the URL's tag fragment and emits only the combined setting; release preparation
+passes its pinned URL unchanged to a stubbed Docker invocation; actionlint
+1.7.12, shell syntax and REUSE 6.2.0 (269 files) passed. This changes configuration
+plumbing; the pinned Git context was already built above, so no image rebuild,
+registry write or broader application test run was needed. Remote publication
+remains unverified.

@@ -23,8 +23,12 @@ Transitive x/mod, x/sync and x/sys versions follow that necessary loader update.
 This is a tooling compatibility change, not a blanket dependency upgrade.
 
 The [importer](https://opencommit.eu/provenant/provenant-import) is built as an
-external executable. Its source fingerprint is in
-[importer-source-sha256.json](importer-source-sha256.json), excluding Git data.
+external executable. The native CLI acceptance baseline's source fingerprint is
+in [importer-source-sha256.json](importer-source-sha256.json), excluding Git data.
+Docker/Tilt fetch a configurable remote repository and branch (default public
+importer, `main`). Each runtime image carries the fetched source inventory at
+`/usr/share/doc/provenant-import/source-sha256.txt`; it does not claim that a
+moving branch matches the historical native CLI baseline.
 Application and importer have separate module graphs and use Go 1.27.4.
 
 UI adaptations retain the generic Pager, ResultCounter, UUID, ThemeToggle and
@@ -47,6 +51,8 @@ Nginx/Vite proxy all API routes without request/response buffering or a body-siz
 ceiling. Runtime injection retains the distribution-copy approach but only accepts
 a same-origin API path. Builds disable VCS discovery/stamping. Local Tilt extension
 copies replace remote extension loading, preventing automatic repository cloning.
+Dockerfiles add GHCR source-repository labels. Upstream files
+and recorded source hashes remain unchanged.
 The new reset implements bucket deletion/recreation explicitly; the source reset
 only recreated application databases. Temporal history remains outside reset.
 

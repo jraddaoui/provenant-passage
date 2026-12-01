@@ -24,10 +24,41 @@ version compatible with your cluster; Tilt supplies the normal development
 port-forwards. Local acceptance verified context
 `k3d-provenant`; commands never change your global current context.
 
-Obtain the independently maintained
+Docker and Tilt fetch the independently maintained
+[provenant-import](https://opencommit.eu/provenant/provenant-import) directly
+from its online Git repository through a BuildKit named context. No local
+importer checkout or provisioning step is required for these image builds.
+The build helper uses one environment setting, `IMPORTER_URL`, also supported
+in `.tilt.env`. Its default is
+`https://opencommit.eu/provenant/provenant-import.git#main`.
+
+```sh
+bash hack/build_docker.sh provenant-server
+# Select another repository and branch:
+IMPORTER_URL='https://example.org/team/provenant-import.git#feature/import' \
+  bash hack/build_docker.sh provenant-server
+tilt up --context k3d-provenant
+```
+
+Use Docker's native [Git context URL format](https://docs.docker.com/build/concepts/context/#url-fragments):
+an HTTPS repository URL ending in `.git`, followed by `#` and the selected ref.
+For example, `#main` selects a branch, `#refs/tags/v0.1.0` selects an existing
+tag, and `#40b72049ce476f08ee77eafc05d32c11b1a3c0be` pins a full commit SHA.
+Use `#refs/heads/<branch>` or `#refs/tags/<tag>` to disambiguate names.
+Without a fragment, Docker selects the repository's default branch.
+`IMPORTER_URL` replaces `IMPORTER_REPOSITORY`, `IMPORTER_BRANCH` and
+`IMPORTER_REVISION`; those separate settings are no longer read.
+Upstream changes alone do not trigger Tilt, so trigger a server
+rebuild to pick them up. Builds require access to that repository and fail if
+the repository or ref cannot be fetched. Branches and tags can move; record the
+resulting image digest when deploying. The image includes a SHA-256 inventory
+of its fetched importer source (excluding Git metadata) at
+`/usr/share/doc/provenant-import/source-sha256.txt`.
+
+For native `make importer`/`make build` and CLI comparison checks, obtain the
 [provenant-import](https://opencommit.eu/provenant/provenant-import) source from
-the public project. Provision the same immutable source archive used by CI into
-this project's ignored cache:
+the public project separately. Provision the same immutable source archive used
+by CI's native checks into this project's ignored cache:
 
 ```sh
 export IMPORTER_ARCHIVE_URL='https://opencommit.eu/api/v1/repos/provenant/provenant-import/archive/21d9649813ac18031eee965e98aa7a54cc7be348.tar.gz'
@@ -36,9 +67,9 @@ python3 hack/provision-importer.py .cache/provenant-import
 ```
 
 The helper verifies the archive digest and refuses to replace an existing source
-directory. Make, Docker and Tilt default to `.cache/provenant-import`. To use an
-existing source directory elsewhere, export `IMPORTER_SOURCE` with its absolute
-path before running commands; `.tilt.env` also supports this setting for Tilt.
+directory. Native Make builds default to `.cache/provenant-import`. To use an
+existing source directory elsewhere for those builds, export `IMPORTER_SOURCE`
+with its absolute path. Docker and Tilt do not use `IMPORTER_SOURCE`.
 The build compiles the importer separately, with its own module graph and
 read-only module settings. No converter internals are imported into this
 application.
@@ -162,15 +193,68 @@ UI checks run with `npm run check` from `ui/`. Live integration tests use an adm
 `PASSAGE_TEST_MYSQL_DSN` with no database name (they create/drop an isolated test
 schema), and `PASSAGE_TEST_REDIS_URL` for distinct-instance event fan-out.
 
-GitHub Actions pins the importer archive URL and SHA-256 directly in
+For native CLI checks, GitHub Actions pins the importer archive URL and SHA-256 in
 [the build workflow](.github/workflows/ci.yml); no repository variables are needed.
 CI verifies the digest, provisions the external CLI source in
-`.cache/provenant-import`, builds both images locally, checks generation/licensing,
-and enforces human DCO sign-off on main. To change the importer revision, update
-the workflow and local setup values together after verifying the new archive and
-reviewing its source changes against [the source inventory](docs/importer-source-sha256.json).
-No image publication is configured. See [local evidence](docs/acceptance.md) for
-validation results and remote CI status.
+`.cache/provenant-import`. Docker builds fetch the remote repository and branch
+with the defaults above, independently of that native source cache.
+CI builds both images locally, checks generation/licensing,
+and enforces human DCO sign-off on main. To change the native-check importer
+revision, update the workflow and local setup values together after verifying
+the new archive and reviewing its source changes against
+[the source inventory](docs/importer-source-sha256.json).
+See [local evidence](docs/acceptance.md) for validation results and remote CI status.
+
+## Publish container images
+
+Pushing a new `v*` Git tag runs [Publish container images](.github/workflows/publish.yml).
+For example, `v0.1.0` publishes:
+
+- `ghcr.io/jraddaoui/provenant-passage-server:0.1.0`
+- `ghcr.io/jraddaoui/provenant-passage-ui:0.1.0`
+
+The workflow builds both images before publishing either, using the existing
+build helper and the `linux/amd64` GitHub runner. Git tags must be
+`vMAJOR.MINOR.PATCH`, optionally followed by a SemVer prerelease:
+`v0.2.0-rc.1` publishes `0.2.0-rc.1`. Only the leading `v` is removed. Build
+metadata (`+...`) is rejected because `+` is not valid in a container tag;
+image tags must fit the 128-character limit. Branch pushes, tag updates and
+tag deletions do not publish. Only exact versions are published, with no
+`latest`, major or minor aliases.
+
+Release versions must never be replaced. The workflow checks both destination
+tags before building and again before publishing, and refuses to proceed if
+either exists. Authentication failures, registry outages and uncertain responses
+also stop publication. Runs for the same Git tag are serialized. These checks
+protect this workflow; they are not an atomic registry lock against a separate
+manual publisher. If a run publishes only one image before failing, preserve
+that version and publish a new release version after investigating the failure.
+
+Authentication uses `GITHUB_TOKEN` with `packages: write`; no registry secret
+is needed. For the existing manually published packages, ensure this repository
+has write access under each package's
+[Manage Actions access settings](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#ensuring-workflow-access-to-your-package). Keep
+the packages public for anonymous deployment pulls. See GitHub's
+[Container registry documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry).
+
+Release builds take the single `url` value from
+[release-importer.toml](hack/release-importer.toml) in the tagged source tree and
+export it as `IMPORTER_URL`. This URL must end in `#<full commit SHA>`; branch
+and tag refs are rejected for release builds.
+The initial pin is `40b72049ce476f08ee77eafc05d32c11b1a3c0be`, the revision built
+in the remote-importer acceptance checks. Review and update this file before
+tagging a release that needs a different importer. Repository variables cannot
+override this release pin; development Docker/Tilt builds retain their branch
+defaults. Pinning the importer fixes that source input, but does not make the
+entire build byte-reproducible: base image tags and OS package repositories can
+still change.
+
+Image names derive from the repository's lowercase `owner/name`, with `-server`
+and `-ui` suffixes. The workflow summary records the importer pin and published
+image digest references. Deploy using those `ghcr.io/...@sha256:...` references.
+Publication does not wait for the separate CI workflow;
+push release tags only for revisions whose checks have passed. Tag creation and
+push remain human responsibilities.
 
 ## Scope and limitations
 

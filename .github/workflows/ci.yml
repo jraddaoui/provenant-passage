@@ -34,12 +34,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.4"
+      - name: Check release publishing contracts
+        run: PYTHONDONTWRITEBYTECODE=1 python3 hack/test_release.py
       - uses: actions/setup-node@v4
         with:
           node-version: "26"
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - name: Provision the independently maintained importer
+      - name: Provision the pinned importer for native CLI checks
         env:
           # Matches the source inventory in docs/importer-source-sha256.json.
           IMPORTER_ARCHIVE_URL: https://opencommit.eu/api/v1/repos/provenant/provenant-import/archive/21d9649813ac18031eee965e98aa7a54cc7be348.tar.gz
