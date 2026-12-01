@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -48,8 +49,26 @@ func TestExternalImporterProfilesAndReports(t *testing.T) {
 			if err := a.RunImporter(t.Context(), p); err != nil {
 				t.Fatal(err)
 			}
+			jsonPath := filepath.Join(root, "reports", "import-event.json")
+			originalJSON, err := os.ReadFile(jsonPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			mdPath := filepath.Join(root, "reports", "import-report.md")
+			// Passage renders from JSON even if the CLI Markdown is absent.
+			if err := os.Remove(mdPath); err != nil {
+				t.Fatal(err)
+			}
 			if err := a.InspectReports(t.Context(), p); err != nil {
 				t.Fatal(err)
+			}
+			markdown, err := os.ReadFile(mdPath)
+			if err != nil || !strings.HasPrefix(string(markdown), "# AIP conversion report\n") {
+				t.Fatalf("conversion report was not prepared for upload: %s (%v)", markdown, err)
+			}
+			retainedJSON, err := os.ReadFile(jsonPath)
+			if err != nil || string(retainedJSON) != string(originalJSON) {
+				t.Fatal("JSON report changed during Markdown generation")
 			}
 			// A retry must replace output directories, not append another version.
 			if err := a.RunImporter(t.Context(), p); err != nil {
@@ -58,7 +77,7 @@ func TestExternalImporterProfilesAndReports(t *testing.T) {
 			if err := a.InspectReports(t.Context(), p); err != nil {
 				t.Fatal(err)
 			}
-			for _, scenario := range []string{"warning", "missing", "profile", "time", "source", "equivalence", "absent accounting", "invalid json", "missing markdown"} {
+			for _, scenario := range []string{"warning", "missing", "profile", "time", "source", "equivalence", "absent accounting", "invalid json"} {
 				t.Run(scenario, func(t *testing.T) {
 					path := filepath.Join(root, "reports", "import-event.json")
 					original, err := os.ReadFile(path)
@@ -86,11 +105,6 @@ func TestExternalImporterProfilesAndReports(t *testing.T) {
 						eq["metsRoundTrip"] = false
 					case "absent accounting":
 						delete(eq, "missing")
-					case "missing markdown":
-						md := filepath.Join(root, "reports", "import-report.md")
-						b, _ := os.ReadFile(md)
-						os.Remove(md)
-						defer os.WriteFile(md, b, 0o600)
 					}
 					data, _ := json.Marshal(report)
 					if scenario == "invalid json" {

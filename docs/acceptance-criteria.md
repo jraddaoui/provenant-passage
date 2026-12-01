@@ -23,12 +23,19 @@ reproduced results and gaps separately from these requirements.
   notifications; reconnect refresh and polling recover missed events.
 - Download a ZIP containing one `object/` directory with the unchanged OCFL
   object. Store `import-event.json` and `import-report.md` separately in the
-  output bucket.
+  output bucket. As of 2026-12-01, retain the CLI JSON unchanged and replace its
+  Markdown with Passage's **AIP Conversion report**, rendered from that JSON.
+  Use the UI conversion option labels, source/event details, a two-column file
+  comparison (labels right aligned, values left aligned), intentional drops and
+  dropped bag packaging. Only a dropped file named `METS.xml` gets the transfer
+  METS explanation; preserve other JSON reasons. Explain v1 packaging retention
+  for option 3 and include missing-file evidence on diagnostic reports. Retain
+  malformed JSON for diagnosis without falling back to the CLI Markdown.
 - Generate ASCII tree sidecars with directory/file counts (root excluded),
   including implicit/empty directories and all OCFL versions. Save
   `am-aip-tree.txt` beside the original archive in `am-aips/aips/{uuid}/` and
   `ocfl-tree.txt` beside the reports in `ocfl-objects/aips/{uuid}/`. Leave source
-  archive bytes, OCFL content and importer reports unchanged.
+  archive bytes, OCFL content and JSON evidence unchanged.
 - Show an initially collapsed **Package structures** section above the two
   reports. It fills the details content width, with labeled AM AIP and OCFL
   `pre` elements side by side at 992px and above, stacked below 992px. Load
@@ -45,6 +52,8 @@ reproduced results and gaps separately from these requirements.
   through the API without exposing bucket access. Render sanitized Markdown and
   literal JSON in a `pre` element. Show loading/errors and allow retry. Unknown
   AIPs or missing reports return 404; incomplete imports return 409.
+  New imports store the conversion report; existing bucket reports require
+  re-import or a separately authorized backfill to change.
 
 | Application profile | CLI profile |
 | --- | --- |
@@ -86,7 +95,9 @@ fixtures as gaps.
    declarations and all versions. Remove only the ZIP's outer `object/` directory
    from the comparison root. No JSON normalization or timestamp exclusions are
    allowed. ZIP container bytes and filesystem metadata are outside the policy.
-5. Compare both reports separately. For profile `a`, verify the original archive
+5. Compare the JSON report byte for byte. Check Passage's Markdown against the
+   JSON fields and requested presentation; equality to CLI Markdown is no longer
+   required (2026-12-01). For profile `a`, verify the original archive
    bytes/basename in v1 and the exact extracted view in v2. The missing-date case
    exercises import-time fallback for profiles `b` and `c`.
 6. Confirm the comparison detects a changed inventory, changed payload, missing

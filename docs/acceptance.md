@@ -38,6 +38,32 @@ See `docs/evidence/local/final-source-check.json` and the source inventories.
 
 ## Report viewing
 
+Conversion report (2026-12-01), prepared with OpenAI Codex assistance:
+Passage renders **AIP Conversion report** from `import-event.json` during report
+inspection, replacing the CLI Markdown before the existing bucket upload.
+Diagnostic retention uses the same renderer. The original JSON stays byte for
+byte unchanged. CLI profiles `b`, `c`, `a` map to the current UI option labels.
+The requested source/event details, vertical counts, dropped files and packaging
+come from JSON. Only an exact `METS.xml` basename receives the transfer METS
+explanation; other reasons remain literal text. Option 3 explains packaging
+inside v1; warnings retain missing-file details. Missing required evidence or
+invalid JSON retains the JSON alone instead of uploading the CLI Markdown.
+No workflow command sequence, source archive or OCFL content changed.
+
+Reproduced checks: focused failing report tests followed by passing tests for
+the example layout, all three real importer profiles, Markdown regeneration,
+unchanged JSON, bucket bytes/retries, non-METS reasons, warning diagnostics and
+missing evidence. `make fmt lint test test-race vet workflowcheck build` passed.
+Generation/module hygiene passed with 67 unchanged
+files; source-only REUSE passed for all 241 files. The locally rebuilt importer
+SHA-256 still matches the input executable recorded above.
+
+This changes the prior Markdown parity requirement in
+[acceptance criteria](acceptance-criteria.md). JSON and OCFL parity remain.
+No deployed worker/UI, existing bucket object or remote CI was updated; newly
+processed imports use the new report after deployment. Existing reports need
+re-import or a separately authorized backfill.
+
 Added 2026-11-25 with OpenAI Codex assistance: completed AIP details include
 collapsed **Import event record** and **Content preservation report**
 sections. A short paragraph before the JSON explains the source checksum,
@@ -52,7 +78,8 @@ retains it for reopening, and cancels pending requests when leaving the AIP.
 Markdown uses Marked 18.3.0 followed by DOMPurify 3.5.0 sanitization; JSON is
 literal preformatted text. This follows [Marked's sanitization guidance](https://marked.js.org/#usage)
 and [DOMPurify's HTML profile](https://github.com/cure53/DOMPurify#can-i-configure-dompurify).
-The importer, stored report bytes and report schema are unchanged.
+The importer and JSON schema are unchanged. Passage's conversion report replaces
+the stored Markdown as described above.
 
 Reproduced locally: both formats through the HTTP transport, invalid formats
 and UUIDs, incomplete imports, missing objects, storage failures, exact bytes,

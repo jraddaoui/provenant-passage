@@ -123,6 +123,16 @@ func (a *Activities) RetainReports(ctx context.Context, p ImportParams) error {
 	defer stop()
 	var errs error
 	for _, name := range []string{"import-event.json", "import-report.md"} {
+		if name == "import-report.md" {
+			if err := prepareConversionReport(p.Workspace); err != nil {
+				// With no JSON there is no report to render. Never fall back to
+				// the CLI Markdown; retain malformed JSON alone for diagnosis.
+				if !errors.Is(err, os.ErrNotExist) {
+					errs = errors.Join(errs, fmt.Errorf("render conversion report: %w", err))
+				}
+				continue
+			}
+		}
 		path := filepath.Join(p.Workspace, "reports", name)
 		info, err := os.Lstat(path)
 		if errors.Is(err, os.ErrNotExist) {

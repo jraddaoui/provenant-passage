@@ -82,18 +82,21 @@ func (a *Activities) RunImporter(ctx context.Context, p ImportParams) error {
 
 // Report fields are an external CLI contract, not imported converter types.
 type importReport struct {
-	SchemaVersion string `json:"schemaVersion"`
-	ObjectID      string `json:"objectId"`
-	Profile       string `json:"profile"`
-	EventType     string `json:"eventType"`
-	EventDateTime string `json:"eventDateTime"`
-	EventOutcome  string `json:"eventOutcome"`
-	Source        struct {
+	SchemaVersion   string `json:"schemaVersion"`
+	ObjectID        string `json:"objectId"`
+	Profile         string `json:"profile"`
+	EventType       string `json:"eventType"`
+	EventDateTime   string `json:"eventDateTime"`
+	EventOutcome    string `json:"eventOutcome"`
+	EventIdentifier struct {
+		IdentifierValue string `json:"identifierValue"`
+	} `json:"eventIdentifier"`
+	Source struct {
 		Name      string            `json:"name"`
 		Kind      string            `json:"kind"`
 		BagUUID   string            `json:"bagUuid"`
 		Digest    map[string]string `json:"digest"`
-		SizeBytes int64             `json:"sizeBytes"`
+		SizeBytes *int64            `json:"sizeBytes"`
 	} `json:"source"`
 	Equivalence struct {
 		SourcePayloadEntries *int            `json:"sourcePayloadEntries"`
@@ -102,6 +105,7 @@ type importReport struct {
 		Dropped              json.RawMessage `json:"dropped"`
 		Missing              json.RawMessage `json:"missing"`
 	} `json:"equivalence"`
+	DroppedWrapping json.RawMessage `json:"droppedWrapping"`
 }
 
 func (a *Activities) InspectReports(ctx context.Context, p ImportParams) error {
@@ -134,17 +138,8 @@ func inspectReports(ctx context.Context, p ImportParams) error {
 		return fmt.Errorf("unclean importer outcome: %q", report.EventOutcome)
 	}
 	eq := report.Equivalence
-	if eq.SourcePayloadEntries == nil || eq.PreservedByDigest == nil || eq.MetsRoundTrip == nil ||
-		len(eq.Missing) == 0 ||
-		len(eq.Dropped) == 0 {
-		return errors.New("missing equivalence evidence")
-	}
-	var missing []string
-	var dropped []struct{ Path, Reason string }
-	if err := json.Unmarshal(eq.Missing, &missing); err != nil {
-		return err
-	}
-	if err := json.Unmarshal(eq.Dropped, &dropped); err != nil {
+	dropped, missing, err := report.lossAccounting()
+	if err != nil {
 		return err
 	}
 	if !*eq.MetsRoundTrip || len(missing) != 0 || *eq.SourcePayloadEntries < 0 || *eq.PreservedByDigest < 0 ||
@@ -170,18 +165,12 @@ func inspectReports(ctx context.Context, p ImportParams) error {
 	if err != nil {
 		return err
 	}
-	if report.Source.SizeBytes != n || report.Source.Digest["sha256"] != hex.EncodeToString(h.Sum(nil)) {
+	if report.Source.SizeBytes == nil || *report.Source.SizeBytes != n ||
+		report.Source.Digest["sha256"] != hex.EncodeToString(h.Sum(nil)) {
 		return errors.New("report source digest mismatch")
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	md, err := os.ReadFile(filepath.Join(p.Workspace, "reports", "import-report.md"))
-	if err != nil {
-		return err
-	}
-	if len(md) == 0 {
-		return errors.New("empty import-report.md")
-	}
-	return nil
+	return report.writeMarkdown(p.Workspace)
 }
