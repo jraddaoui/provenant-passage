@@ -7,18 +7,18 @@ export const profiles: {
 }[] = [
   {
     value: "files_and_metadata",
-    label: "Files and preservation metadata",
-    help: "Extract the digital files and keep the AIP's original METS metadata.",
+    label: "Objects and metadata only",
+    help: "Keeps all files from the AIP's data directory and the AIP's METS file. All original bag packaging files are discarded.",
   },
   {
     value: "files_metadata_and_manifests",
-    label: "Files, metadata and original checksum files",
-    help: "Keep the extracted files and METS metadata, plus the AIP's original checksum files (BagIt manifests).",
+    label: "Objects, metadata, and checksum files",
+    help: "Keeps the same objects and metadata as option 1. Additionally, a copy of the AIP bag's checksum files are kept.",
   },
   {
     value: "original_and_extracted",
-    label: "Original AIP and extracted content",
-    help: "Keep the complete uploaded archive together with an extracted view of its files and METS metadata. Uses more storage space.",
+    label: "Original AIP plus objects and metadata",
+    help: "Keeps the same objects and metadata as option 1. This option also keeps an unedited, compressed version of the AIP as v1, then extracts the objects and metadata to create v2. Uses more storage space but supports full rollback to the original package.",
   },
 ];
 export const profileLabel = (value: ProvenantAipProfileEnum) =>

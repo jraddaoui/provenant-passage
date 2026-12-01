@@ -5,6 +5,8 @@ import Dashboard from "@uppy/vue/dashboard";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
+import IconInfo from "~icons/akar-icons/info-fill";
+
 import { useTheme } from "@/composables/useTheme";
 import type { ProvenantAipProfileEnum } from "@/openapi-generator";
 import { profiles } from "@/profiles";
@@ -43,9 +45,10 @@ onBeforeUnmount(() => uppy.destroy());
 </script>
 <template>
   <fieldset class="mb-3" :disabled="locked">
-    <legend class="h4">What should the OCFL object contain?</legend>
+    <legend class="h4">What should the OCFL object retain?</legend>
     <p class="text-body-secondary">
-      Choose what to keep in the downloadable object.
+      Choose which files from the original Archivematica AIP should be kept
+      during conversion.
     </p>
     <label
       v-for="(profile, index) in profiles"
@@ -62,7 +65,7 @@ onBeforeUnmount(() => uppy.destroy());
         :aria-describedby="profile.value + '-help'"
       />
       <span
-        ><span class="fw-semibold">{{ profile.label }}</span
+        ><span class="fw-semibold">{{ index + 1 }}. {{ profile.label }}</span
         ><span
           v-if="index === 0"
           class="badge bg-primary-subtle text-primary-emphasis ms-2"
@@ -76,24 +79,54 @@ onBeforeUnmount(() => uppy.destroy());
     </label>
   </fieldset>
   <details class="mb-4 rounded border p-3">
-    <summary class="fw-semibold">What is kept in each option?</summary>
+    <summary class="fw-semibold">
+      What's the difference and which should I choose?
+      <IconInfo class="info-icon fs-6 ms-2" aria-hidden="true" />
+    </summary>
     <div class="small mt-3">
       <p>
-        The first two choices create one OCFL version. The original AIP choice
-        keeps the complete archive in v1 and the extracted content in v2. It
-        does not add separate original checksum files to the extracted view.
+        By default, Archivematica AIPs are stored in Bags (<a
+          href="https://www.rfc-editor.org/info/rfc8493/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >RFC 8493</a
+        >), a specification that includes some additional packaging files. These
+        upload options allow you to decide whether or not to retain any of the
+        original bag's packaging files for historical purposes.
       </p>
       <p>
-        Original checksum files are BagIt manifests and tag manifests. Every
-        option also receives OCFL's own inventories and checksums. Each
-        extracted view retains the source AIP METS metadata verbatim.
+        Bag packaging files include: a bag declaration (<code>bagit.txt</code>),
+        a metadata file (<code>bag-info.txt</code>), a payload manifest with
+        object checksums, and a tag-manifest with checksums of the other
+        packaging files.
       </p>
-      <p class="mb-0">
-        The extracted view excludes <code>submissionDocumentation/</code>,
-        including transfer METS, and does not keep <code>bagit.txt</code> or
-        <code>bag-info.txt</code> as separate files. The original AIP option
-        retains these inside the uploaded archive.
-      </p>
+      <ul class="mb-0">
+        <li class="mb-3">
+          <strong>Objects and metadata only</strong> is the default and should
+          work for most use cases. Unless you have a specific reason to keep bag
+          packaging files, choose this option. Note that if your original
+          transfer was a bag, Archivematica already keeps the bag packaging
+          files as logs, and Provenant will not remove these logs during
+          conversion.
+        </li>
+        <li class="mb-3">
+          <strong>Objects, metadata, and checksum files</strong> will allow you
+          or a future caretaker to compare the OCFL manifest file with the bag's
+          original payload manifests (i.e. <code>manifest.txt</code> and
+          <code>tag-manifest.txt</code>). Choose this option if you want an
+          additional method to confirm integrity and authenticity across the
+          conversion process.
+        </li>
+        <li>
+          <strong>Original AIP plus objects and metadata</strong> will keep the
+          entire original AIP as version 1 of the OCFL object, with extracted
+          files and metadata added to a v2 directory. The resulting package will
+          be much larger, but this option allows you to roll back to the
+          original Archivematica AIP at any point in the future. Choose this
+          option if storage space is not a concern and you want the most
+          flexibility and auditability.
+        </li>
+      </ul>
     </div>
   </details>
   <p>
@@ -111,6 +144,9 @@ onBeforeUnmount(() => uppy.destroy());
   <Dashboard :uppy="uppy" :props="dashboardOptions" />
 </template>
 <style scoped>
+.info-icon {
+  color: var(--bs-link-color);
+}
 .profile-option {
   cursor: pointer;
 }

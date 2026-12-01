@@ -84,7 +84,7 @@ onBeforeUnmount(() => {
           <th scope="col">Name</th>
           <th scope="col">UUID</th>
           <th scope="col">Status</th>
-          <th scope="col">Output contents</th>
+          <th scope="col">Conversion option</th>
           <th scope="col">Created</th>
           <th scope="col">Download</th>
         </tr>

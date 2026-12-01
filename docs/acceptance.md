@@ -5,6 +5,16 @@
 
 The [acceptance criteria](acceptance-criteria.md) define the project contract.
 
+Upload copy follow-up (2026-12-01): applied the requested retention wording and
+shared option labels, preserving the enum values and Default badge. The help
+summary uses the Akar info icon without a separate control or tooltip; RFC 8493
+opens in a new tab. `npm run check` and source-only REUSE passed. Browser checks
+against local Vite confirmed selection of all three enum values, initial help
+collapse, link attributes, and light/dark layouts at 1440px and 390px without
+horizontal overflow. Screenshots and results are
+`docs/evidence/local/browser/upload-copy-*.png` and `upload-copy-result.json`.
+Conversion behavior and remote CI were not rerun for this presentation change.
+
 Reproduced 2026-11-25 in the user-provided local cluster. These results concern
 Passage, not the importer's earlier research experiments. No commits,
 remote CI execution or publication were performed. Source projects were

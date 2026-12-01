@@ -84,7 +84,7 @@ onBeforeUnmount(() => {
       <dd class="col-sm-9"><UUID :id="store.detail.uuid" /></dd>
       <dt class="col-sm-3 mb-2">Status</dt>
       <dd class="col-sm-9"><StatusBadge :status="store.detail.status" /></dd>
-      <dt class="col-sm-3 mb-2">Output contents</dt>
+      <dt class="col-sm-3 mb-2">Conversion option</dt>
       <dd class="col-sm-9">{{ profileLabel(store.detail.profile) }}</dd>
       <dt class="col-sm-3 mb-2">Created</dt>
       <dd class="col-sm-9">
