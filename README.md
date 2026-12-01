@@ -118,9 +118,10 @@ omits submissionDocumentation (including transfer METS), bagit.txt and
 bag-info.txt as separate files. The original AIP choice retains these within the
 archive. All options receive OCFL inventories and checksums.
 
-Click Uppy's upload button. The chosen option stays fixed for retries. The AIPs
-page shows queued, processing, completed, error or canceled requests, newest
-first. Open an AIP for details. A completed import offers **Download OCFL object**,
+Click Uppy's upload button. The chosen option stays fixed for retries. Once the
+upload is accepted, the AIP detail page opens to show its import status. The AIPs
+list shows queued, processing, completed, error or canceled requests, newest
+first. A completed import offers **Download OCFL object**,
 a ZIP containing one `object/` directory with the unchanged OCFL object. Below the
 details, expand **Package structures** to compare the AM AIP and OCFL trees
 side by side (stacked below 992px), or expand **Import event record**

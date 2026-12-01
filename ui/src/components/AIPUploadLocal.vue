@@ -22,8 +22,8 @@ const { uppy } = createUploader(
   (value) => {
     locked.value = value;
   },
-  () => {
-    void router.push("/aips");
+  (uuid) => {
+    void router.push(`/aips/${uuid}`);
   },
 );
 uppy.on("upload-error", (_file, cause) => {
