@@ -48,10 +48,14 @@ Home, upload, AIP details and reports use the shared content
 width; the details grid removes Bootstrap's negative outer row margins.
 
 Nginx/Vite proxy all API routes without request/response buffering or a body-size
-ceiling. Runtime injection retains the distribution-copy approach but only accepts
+ceiling. The temporary OVH 1 GiB upload limit was removed on 2026-12-01 at the
+user's request; the UI matches the published 0.1.0 image without an OVH build.
+Runtime injection retains the distribution-copy approach but only accepts
 a same-origin API path. Builds disable VCS discovery/stamping. Local Tilt extension
 copies replace remote extension loading, preventing automatic repository cloning.
-Dockerfiles add GHCR source-repository labels. Upstream files
+The OVH follow-up moves copied SeaweedFS development credentials into the local
+overlay, keeps the shared base free of Secret objects, and points Tilt at that
+local overlay. Dockerfiles add GHCR source-repository labels. Upstream files
 and recorded source hashes remain unchanged.
 The new reset implements bucket deletion/recreation explicitly; the source reset
 only recreated application databases. Temporal history remains outside reset.

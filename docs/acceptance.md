@@ -433,7 +433,8 @@ workflow checks; no registry login or push was executed. REUSE 6.2.0 passed for
 266 source files and documentation links passed. Actual image builds passed in
 the preceding remote-importer work; they were not repeated for this workflow.
 
-The [README](../README.md#publish-container-images) documents publication
+The [README](../README.md#publish-container-images) and
+[OVH runbook](ovh-deployment.md#publish-the-two-public-images) document publication
 and package access. GitHub's [registry authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)
 and [workflow access](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#ensuring-workflow-access-to-your-package)
 documentation were checked on 2026-11-30. Existing package permissions were not
@@ -457,13 +458,14 @@ registry responses. Same-tag runs remain serialized. This is a workflow guard,
 not an atomic registry lock against independent writers. A partially published
 release must not be overwritten. Base images/OS repositories remain mutable, so
 the importer pin alone does not establish a byte-reproducible build.
-Deployment continues to use the published digest summaries.
+OVH already required digest-pinned application images; its deployed references
+are unchanged. Deployment continues to use the published digest summaries.
 
 Reproduced locally: importer revision tests first failed on branch selection,
 then all 14 release tests passed; ten offline workflow scenarios covered stable
 and prerelease versions, both registry gates, both build failures, locked importer
 inputs and digest summaries. Actionlint 1.7.12 (without optional ShellCheck and
-Pyflakes), shell syntax, Tilt revision forwarding and
+Pyflakes), shell syntax, 12 existing OVH tests, Tilt revision forwarding and
 REUSE 6.2.0 (269 files) passed. The full server image built at the pinned commit
 as `provenant-server:release-check`, image ID
 `sha256:7fa0cbc3b736c427222cedb70e5062acf98d3897108329ba7c6f4e36c15772ad`.
@@ -500,3 +502,159 @@ passes its pinned URL unchanged to a stubbed Docker invocation; actionlint
 plumbing; the pinned Git context was already built above, so no image rebuild,
 registry write or broader application test run was needed. Remote publication
 remains unverified.
+
+## OVH demo preparation, 2026-11-26
+
+The user requested a manual OVH deployment reusing Tilt's manifests, with public
+GHCR images and IP-based access to Passage, Temporal Web and SeaweedFS UI under
+the same HTTP Basic Auth. The [runbook](ovh-deployment.md) records the prepared
+overlays, ordered apply phases, credential handling and live acceptance steps.
+No images were pushed and no OVH resources were accessed or deployed by the agent.
+
+Reproduced locally: the local overlay renders the same Kubernetes objects as the
+previous Tilt base; 11 offline deployment/credential checks pass. Both pinned
+charts were downloaded and their SHA-256 digests verified. Helm 3.22.1 lint and
+template rendering pass; eight edge/TLS resources validate against their chart
+CRD schemas. Nginx validates the proxy template with the OVH `1g` body-size setting
+using image digest
+`sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae`.
+The local render test caught and fixed a Secret-to-ConfigMap volume patch that
+the installed Kustomize did not apply as intended. Python/YAML syntax, local
+documentation links and REUSE checks pass. Evidence:
+`docs/evidence/local/ovh-validation.json`.
+
+The user subsequently reported image publication and assigned a LoadBalancer IP;
+the public settings contain both image digests and the IP. ACME contact and live
+deployment remain human-operated inputs and checks.
+Pending live evidence: server-side validation, scheduling/storage/network-policy
+behavior, trusted IP certificate issuance and renewal, Basic Auth on all three
+UIs and `/api`, browser upload/events/download, and backup restoration. Backend
+and Vue suites were not rerun: application logic is unchanged. Remote CI has not
+run for this change.
+
+The subsequent tool check on 2026-11-26 found kubectl 1.37.3 (Kustomize 5.8.1)
+and Helm 4.3.2, replacing the old installed clients. The user reports cluster
+version `1.36.6-1`; no live server query was performed. Kubernetes/Helm policies
+support this client/server pairing, and cert-manager 1.21 lists Kubernetes 1.36
+as supported. All 11 offline checks and both chart lint/template runs passed
+again using the installed tools with `--kube-version 1.36.6`. Helm 4 reports a
+non-fatal SemVer warning for the upstream cert-manager chart's `v1.21.2` label.
+
+On 2026-11-27, the user reported a Redis Secret rendering failure during manual
+deployment. Reproduced with synthetic credentials: kubectl rejects combining
+`--from-env-file` and `--from-file` in one command. The helper now adds the Redis
+config bytes to the rendered Secret in memory, preserving existing credential
+files and the requirement to render all five Secrets before applying any.
+The regression test failed on the old command and passes after the fix. It runs
+real kubectl client-side rendering against a synthetic kubeconfig and intercepts
+the final apply; no cluster access or real credentials are involved. All 12
+offline deployment checks pass. Earlier checks validated credential generation
+but missed the actual kubectl rendering path; the new test covers that gap.
+The guide also removes shell-exit options from interactive setup commands.
+
+## OVH application update review, 2026-12-01
+
+GitHub reports successful [image publication](https://github.com/jraddaoui/provenant-passage/actions/runs/46566361900),
+[build/tests](https://github.com/jraddaoui/provenant-passage/actions/runs/46566361833)
+and [licensing/sign-off checks](https://github.com/jraddaoui/provenant-passage/actions/runs/46566361765)
+for `v0.1.0`, commit `b8368860f5383542ebccd717c266401981385996`.
+Anonymous GHCR inspection reproduced the published `linux/amd64` image digests:
+
+- Server: `sha256:a68a6f70f144d37da58b3161d3dcd39c2cfc5c4463e9edd23259c6abb2578f10`.
+- UI: `sha256:db62d10f2864d81fff4f5acce0c47ae5815811cc94953f68cf913c9c575dae80`.
+
+The prepared OVH settings now pin those images. Inspection of the published UI
+confirmed it lacks the uncommitted OVH upload-limit support. The user chose to
+remove that limit for now, superseding the earlier 1 GiB policy. The OVH UI
+Deployment no longer sets `PROVENANT_MAX_UPLOAD_SIZE`; local UI sources match
+the released image's `client_max_body_size 0`. Resource limits and timeouts
+remain in place. The [recurring update procedure](ovh-deployment.md#update-only-passage-server-and-ui)
+covers digest selection, context verification, diff/dry run, the two-Deployment
+rollout, interruption, post-update checks and schema-compatible recovery.
+
+Reproduced locally: 12 OVH tests and 15 release tests passed. The application
+render test now requires exactly the server and UI Deployments in `provenant`.
+Comparison of all seven render phases found only the two application image
+changes and removal of the UI upload-limit variable; every other object and
+the IP/ACME settings are unchanged. The published UI image's normal entrypoint
+and `nginx -T` passed with a loopback backend, unlimited API request bodies and
+request/response buffering disabled. This is a startup/configuration check,
+not an authenticated application test.
+
+Read-only public checks returned HTTP 401 with trusted TLS for Passage, its
+`/api/aips` path, Temporal Web and SeaweedFS UI; port 80 returned HTTP 404.
+No credentials were sent. These checks do not establish credential acceptance,
+certificate renewal, backend isolation or backup recovery.
+
+The user subsequently supplied live command output: the OVH node is `amd64`,
+both previous Deployments were ready, the server dry run named only the two
+application Deployments, and the live diff contained exactly the two image
+changes and upload-limit removal (plus generation increments). The user then
+applied that file and reported both rollouts successful. Independent public
+checks after that report again returned trusted TLS and HTTP 401 on all three
+UIs and `/api/aips`. Running Pod image IDs and authenticated browser acceptance
+remain pending. The agent has no OVH kubeconfig context and made no cluster
+writes. Evidence is recorded in `docs/evidence/local/ovh-application-update.json`.
+
+## OVH release tag settings, 2026-12-01
+
+At the user's request, exact release tags replace digest-only deployment as the
+OVH convention. Settings select server/UI `0.2.0` for Git release `v0.2.0`.
+The renderer shares the publishing helper's SemVer grammar and accepts exact
+versions/prereleases up to 128 characters, retaining SHA-256 support for content
+pinning and recovery. Floating tags, a leading `v`, build metadata and invalid
+versions remain rejected. Tag selection relies on the release no-overwrite
+policy; it does not make registry tags intrinsically immutable. The runbook
+records resolved digests and Pod image IDs as separate evidence.
+
+Reproduced locally: the new release-tag render test failed before the change;
+all 14 OVH checks and 15 release checks pass after it. Comparison of all seven
+render phases found only the two application image-reference changes. REUSE
+passed after moving generated Python bytecode out of the source tree; use
+`python3 -B` for local checks to avoid creating that artifact. No application
+build or live rollout was run for this configuration change.
+
+Read-only GHCR inspection resolved the published `0.2.0` tags:
+
+- Server: `sha256:8e889c84dd24b340452cbbd7d92238c4a062faa9ec0e1406e57d0c01bc2ed8d8`.
+- UI: `sha256:cf9cce5e521f889c58cc2bf0e78b543350eaa0d276d4d1528dd7beff7d1001f5`.
+
+For commit `fb4f311c43c11f406ea7f402afd16f195298ccb2`, GitHub reports successful
+[publication](https://github.com/jraddaoui/provenant-passage/actions/runs/46626648814).
+At inspection, the [tag build/test run](https://github.com/jraddaoui/provenant-passage/actions/runs/46626648815)
+was still running. The tag's licensing workflow passed, but source inspection
+shows its DCO job is skipped for tags. The same commit's
+[main DCO job failed](https://github.com/jraddaoui/provenant-passage/actions/runs/46626588830)
+at the human-author sign-off step; the exact cause is not established by the
+public annotation. Resolve that failure and confirm build/test success before
+the human-operated rollout. Cluster dry run, diff, rollout and browser acceptance
+remain pending. No commits, publication or cluster writes were performed.
+
+Later the user supplied the live OVH diff. It contains exactly the server/UI
+changes from the recorded `0.1.0` digests to `:0.2.0`, plus Deployment generation
+increments from 2 to 3. No configuration, resource or other workload changes
+appear in that diff. This is user-supplied cluster evidence, not an agent-run
+dry run or completed rollout.
+
+The release was republished from `67f2f2550c14deb3df91d8ac661942fdf2891e00`.
+Read-only GHCR inspection now resolves `0.2.0` to these digests, superseding the
+earlier receipts above:
+
+- Server: `sha256:915754b372eac26123c7c71b77de149df0b6d635ae4576ec4fa87eef6a77a148`.
+- UI: `sha256:39f3d10108e07be7a78f0412a9c97dee04676cb7bc07f888013b84da7d395c35`.
+
+GitHub reports successful [publication](https://github.com/jraddaoui/provenant-passage/actions/runs/46630617975)
+and [main build/tests](https://github.com/jraddaoui/provenant-passage/actions/runs/46629620226)
+for that commit. The [tag build/tests](https://github.com/jraddaoui/provenant-passage/actions/runs/46630617888)
+were still running, and the [main DCO job](https://github.com/jraddaoui/provenant-passage/actions/runs/46629620007)
+remained failed at that inspection.
+
+The user subsequently supplied successful apply/rollout output for both
+Deployments. Reported Pods `provenant-server-6fd94cf666-q9t2z` and
+`provenant-ui-7f94fdcd6d-hgw7k` select `:0.2.0`; their reported image IDs exactly
+match the refreshed GHCR digests above. This establishes the match from
+user-supplied cluster output, not direct agent access to the cluster.
+Post-rollout unauthenticated GETs reproduced trusted TLS and HTTP 401 for `/`
+and `/api/aips`, and HTTP 404 on port 80. No credentials were sent.
+Authenticated browser upload/import/events/report/download acceptance remains
+pending. No agent cluster writes occurred.

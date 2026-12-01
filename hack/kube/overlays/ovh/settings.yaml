@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Artefactual Systems Limited
+# SPDX-License-Identifier: Apache-2.0
+# Non-secret deployment inputs. Fill these after provisioning/publishing and commit.
+publicIP: "148.113.231.109"
+acmeEmail: "jraddaoui@artefactual.com"
+# Prove issuance in staging first, then use https://acme-v02.api.letsencrypt.org/directory
+acmeServer: https://acme-v02.api.letsencrypt.org/directory
+# Git release v0.2.0 publishes image tags 0.2.0 (without the leading v).
+serverImage: "ghcr.io/jraddaoui/provenant-passage-server:0.2.0"
+uiImage: "ghcr.io/jraddaoui/provenant-passage-ui:0.2.0"
+# Public GHCR exact release tags or @sha256:<64 hexadecimal digits> are accepted.
+# Wait for both images and the release revision's CI checks before applying.

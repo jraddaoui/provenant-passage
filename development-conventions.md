@@ -31,7 +31,9 @@ These conventions apply to human and agent development in this repository.
   Release builds use the checked-in URL/full commit pin in
   `hack/release-importer.toml` (2026-12-01). Review pin changes before tagging.
   Use Git `vMAJOR.MINOR.PATCH[-prerelease]` tags and exact image versions without
-  `v`. Never replace a released image version; deploy application images by digest.
+  `v`. Never replace a released image version. Deploy application images using
+  matching exact release tags or SHA-256 digests; exact tags are the selected OVH
+  convention as of 2026-12-01. Record resolved digests when reviewing a release.
   Review source changes when updating this dependency.
   The applicable checks must pass before a human merges a change. Do not publish
   or create commits merely to trigger CI.
