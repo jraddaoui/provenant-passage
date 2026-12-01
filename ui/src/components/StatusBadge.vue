@@ -4,7 +4,7 @@ import type { ProvenantAipStatusEnum } from "@/openapi-generator";
 defineProps<{ status: ProvenantAipStatusEnum }>();
 const classes = {
   queued: "secondary",
-  processing: "primary",
+  processing: "info",
   completed: "success",
   error: "danger",
   canceled: "warning",
